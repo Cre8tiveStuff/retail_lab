@@ -1,0 +1,65 @@
+# Declarative Automation Bundle (formerly Databricks Asset Bundle). Root config.
+# Commands: databricks bundle validate | deploy | run | summary | destroy   (-t dev|staging|prod)
+#
+# Tuned for Databricks Free Edition: serverless only, default catalog `workspace`.
+# The workspace host is not hard-coded here. It comes from your CLI profile
+# (`databricks auth login`), or from DATABRICKS_HOST / DATABRICKS_TOKEN in CI.
+bundle:
+  name: retail_lab
+  databricks_cli_version: ">= 0.270.0"   # pin so CI and your laptop behave the same
+
+# Modular config: one YAML per resource.
+include:
+  - resources/*.yml
+
+# `bundle deploy` builds the wheel from pyproject.toml, uploads it,
+# and rewrites ../dist/*.whl references to the uploaded path.
+artifacts:
+  retail_etl_wheel:
+    type: whl
+    path: .
+    build: python -m build --wheel
+
+variables:
+  catalog:
+    description: Unity Catalog catalog (Free Edition default is `workspace`)
+    default: workspace
+  schema:
+    description: Target schema, overridden per target
+    default: retail_dev
+  notification_email:
+    description: Failure alert recipient
+    default: ${workspace.current_user.userName}
+
+targets:
+  # Personal sandbox. development mode adds the prefix "[dev <you>]" to names,
+  # pauses schedules, and deploys under your user folder.
+  dev:
+    mode: development
+    default: true
+    variables:
+      schema: retail_dev
+
+  # Shared pre-prod. GitHub Actions deploys here on merge to main.
+  staging:
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      schema: retail_staging
+
+  # Production. mode: production checks the Git branch, and it refuses
+  # dev-mode tricks and --force deploys from the wrong branch.
+  prod:
+    mode: production
+    git:
+      branch: main
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      schema: retail_prod
+    # In a paid workspace, always run prod as a service principal:
+    # run_as:
+    #   service_principal_name: <application-id>
+    # On Free Edition, prod runs as you. production mode then warns about it, which is expected.
+    run_as:
+      user_name: ${workspace.current_user.userName}

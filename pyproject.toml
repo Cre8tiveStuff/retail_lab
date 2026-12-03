@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "retail_etl"
+version = "0.1.0"
+description = "Exam lab: modular PySpark package deployed with Declarative Automation Bundles"
+requires-python = ">=3.10"
+# Runtime deps ONLY. Do not list pyspark or delta-spark here: the Databricks
+# runtime / serverless environment supplies them, and pinning them is the most
+# common cause of dependency conflicts (see docs/DEPENDENCIES.md).
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pyspark>=3.5",        # local testing only (pyspark.testing.assertDataFrameEqual)
+  "pytest>=8",
+  "build",
+  "databricks-sdk>=0.50",
+]
+
+# Entry point used by the python_wheel_task (package_name + entry_point).
+[project.scripts]
+main = "retail_etl.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["retail_etl*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+pythonpath = ["src"]

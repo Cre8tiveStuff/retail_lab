@@ -1,0 +1,86 @@
+# Multi-task serverless job: setup -> ETL (wheel) -> pipeline refresh -> integration test
+resources:
+  jobs:
+    retail_job:
+      name: retail_etl_job
+
+      # Job-level parameters. Every task can read them, and you can override
+      # them with run-now or repair-run (exam: "parameter overrides").
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: fail
+          default: "false"
+
+      email_notifications:
+        on_failure:
+          - ${var.notification_email}
+
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: America/New_York
+        pause_status: PAUSED          # dev mode pauses automatically anyway
+
+      # Serverless environment. This is where external libraries are declared
+      # for serverless tasks; there are no cluster "libraries" on serverless.
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "4"
+            dependencies:
+              - ../dist/*.whl          # local wheel built by the `artifacts` block
+              # - requests==2.32.3     # PyPI package (always pin)
+              # - /Volumes/main/libs/wheels/internal_utils-1.2.0-py3-none-any.whl  # wheel in a UC volume
+              # - -r /Workspace/Shared/requirements.txt  # requirements file
+
+      tasks:
+        - task_key: setup_sample_data
+          notebook_task:
+            notebook_path: ../notebooks/00_setup_sample_data.py
+
+        - task_key: etl
+          depends_on:
+            - task_key: setup_sample_data
+          environment_key: default
+          python_wheel_task:
+            package_name: retail_etl
+            entry_point: main
+            parameters:
+              - --catalog
+              - "{{job.parameters.catalog}}"
+              - --schema
+              - "{{job.parameters.schema}}"
+              - --fail
+              - "{{job.parameters.fail}}"
+
+        - task_key: refresh_pipeline
+          depends_on:
+            - task_key: etl
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.retail_pipeline.id}
+            full_refresh: false
+
+        - task_key: integration_test
+          depends_on:
+            - task_key: refresh_pipeline
+          environment_key: default
+          spark_python_task:
+            python_file: ../tests/integration/run_integration_tests.py
+            parameters:
+              - "{{job.parameters.catalog}}"
+              - "{{job.parameters.schema}}"
+
+      # --- Classic-compute alternative (for comparison / exam) ----------------
+      # job_clusters:
+      #   - job_cluster_key: main
+      #     new_cluster:
+      #       spark_version: 16.4.x-scala2.12
+      #       node_type_id: i3.xlarge
+      #       num_workers: 1
+      # and on a task:
+      #   job_cluster_key: main
+      #   libraries:
+      #     - whl: ../dist/*.whl
+      #     - pypi: { package: "requests==2.32.3" }

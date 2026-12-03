@@ -1,0 +1,71 @@
+# Section 8: Git-based CI/CD
+#   PR to main      -> unit tests + bundle validate (no deploy)
+#   push to main    -> deploy + run staging (integration test) -> deploy prod -> sync prod Git folder
+#
+# Repo secrets (Settings > Secrets and variables > Actions):
+#   DATABRICKS_HOST   https://<your-workspace>.cloud.databricks.com
+#   DATABRICKS_TOKEN  personal access token (paid workspaces: use a service principal + OIDC instead)
+name: retail-lab-ci-cd
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - run: pip install -e ".[dev]"
+      - run: pytest -v                       # assertDataFrameEqual / assertSchemaEqual tests
+      - run: python -m build --wheel         # fail fast if packaging is broken
+
+  validate:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: databricks/setup-cli@main
+      - run: databricks bundle validate -t staging
+      - run: databricks bundle validate -t prod
+
+  deploy-staging:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install build
+      - uses: databricks/setup-cli@main
+      - run: databricks bundle deploy -t staging
+      # Runs every task, including integration_test. A failure here blocks prod.
+      - run: databricks bundle run -t staging retail_job
+
+  deploy-prod:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment: production          # add required reviewers in GitHub for a manual gate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install build
+      - uses: databricks/setup-cli@main
+      - run: databricks bundle deploy -t prod
+      # Git folder pattern: a production Git folder that CI moves to the latest main.
+      # Create it once with: databricks repos create https://github.com/<you>/retail_lab gitHub --path /Workspace/Shared/retail_lab_prod
+      - name: Update production Git folder
+        run: databricks repos update /Workspace/Shared/retail_lab_prod --branch main || echo "Prod Git folder not created yet. See README step 7."
