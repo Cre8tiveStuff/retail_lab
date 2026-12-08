@@ -2,7 +2,7 @@
 resources:
   jobs:
     retail_job:
-      name: retail_etl_job
+      name: retail_etl_job_${bundle.target}
 
       # Job-level parameters. Every task can read them, and you can override
       # them with run-now or repair-run (exam: "parameter overrides").
