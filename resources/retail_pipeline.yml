@@ -1,4 +1,4 @@
-# Lakeflow Spark Declarative Pipeline (formerly DLT), serverless
+# Lakeflow Spark Declarative Pipeline (serverless)
 resources:
   pipelines:
     retail_pipeline:
@@ -7,15 +7,15 @@ resources:
       schema: ${var.schema}
       serverless: true
       channel: CURRENT
-      root_path: ../src/retail_pipeline
+      # root_path is added to sys.path for pipeline sources, so with ../src
+      # both retail_pipeline/ and retail_etl/ are importable without any install.
+      root_path: ../src
       libraries:
         - glob:
             include: ../src/retail_pipeline/transformations/**
       configuration:
         retail.source_path: /Volumes/${var.catalog}/${var.schema}/landing/orders/
-      # Pipeline dependencies. Pipelines do NOT use the job `environments` block.
-      environment:
-        dependencies:
-          # Install this repo's package (pyproject.toml) from the synced bundle files.
-          - --editable ${workspace.file_path}
-          # - requests==2.32.3
+      # Third-party libraries would go here (pinned), e.g.:
+      # environment:
+      #   dependencies:
+      #     - requests==2.32.3
