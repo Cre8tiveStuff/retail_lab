@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Section 4: the same monitoring with the Databricks CLI.
+# Monitor the job and pipeline with the Databricks CLI.
 # Usage: bash monitoring/monitor_cli.sh            (needs jq)
 set -euo pipefail
 

@@ -1,13 +1,13 @@
 # Troubleshooting library installs: PyPI, wheels, source archives
 
-## Where dependencies are declared (memorize this table)
+## Where dependencies are declared
 
 | Environment | Where you declare libraries | Notes |
 |---|---|---|
 | Serverless job task (python_wheel / spark_python / python_script) | job `environments[].spec.dependencies` + `environment_key` on the task | pip-style strings: `pkg==1.2`, `/Volumes/.../x.whl`, `../dist/*.whl`, `-r /Workspace/.../requirements.txt` |
 | Serverless notebook | `%pip install` in the first cell, or the notebook's **Environment** side panel | `%pip` restarts Python, so put it first. Use `dbutils.library.restartPython()` after installing |
-| Lakeflow Declarative Pipeline | pipeline `environment.dependencies` | Not the job's environments block. `%pip` is not supported in pipeline source files |
-| Classic job cluster | task `libraries:` (`whl`, `pypi`, `requirements`, `maven`, `jar`) | Not available on Free Edition |
+| Lakeflow Declarative Pipeline | pipeline `environment.dependencies` | Not the job's environments block. The pipeline `root_path` is on `sys.path`, so local packages under it import without installing. `%pip` is not supported in pipeline source files |
+| Classic job cluster | task `libraries:` (`whl`, `pypi`, `requirements`, `maven`, `jar`) | Not available on serverless-only workspaces |
 | Bundle-built local wheel | `artifacts:` block + reference `../dist/*.whl` | `bundle deploy` builds, uploads, and rewrites the path |
 
 ## Symptom → cause → fix
@@ -15,7 +15,7 @@
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `ModuleNotFoundError: retail_etl` in the job | Task has no `environment_key`, or wheel not in dependencies | Add `environment_key: default`, and keep `../dist/*.whl` in the environment |
-| Same error inside the pipeline | Pipeline has its own environment | Add `--editable ${workspace.file_path}` (or the wheel path) to `pipelines.*.environment.dependencies` |
+| Same error inside the pipeline | Pipeline has its own environment, and the package is outside `root_path` | Point `root_path` at the folder that contains the package (this repo uses `../src`), or add the wheel path to `pipelines.*.environment.dependencies` |
 | `ERROR: ResolutionImpossible` / "conflicting dependencies" | Your pin clashes with a package preinstalled in the runtime / serverless environment version | Loosen the pin (`>=`), or match the version in the environment's release notes. Never pin `pyspark` / `delta-spark`. Use `pip install --dry-run` or `pipdeptree` locally to see the conflict |
 | `AttributeError` / weird behaviour after install | A dependency silently upgraded or downgraded a runtime library (e.g. pandas, numpy) | Pin it explicitly to the runtime's version, or move to a newer `environment_version` |
 | Wheel "is not a supported wheel on this platform" | Built for the wrong Python version or platform (`cp311-…-macosx`) | Build a pure-Python wheel (`py3-none-any`), or build on Linux with the runtime's Python version |
@@ -32,7 +32,7 @@
 - Locally: `pip install --dry-run -r requirements.txt` and `pipdeptree -r -p <pkg>`.
 - Wheel contents: `unzip -l dist/*.whl`. Check that the package folder and the `entry_points.txt` are there.
 
-## Practice drills with this repo
+## Failure scenarios to reproduce
 1. Add `numpy==1.21.0` to the job environment, deploy, run, read the failure, then fix it.
 2. Remove `environment_key` from the `etl` task. You get a ModuleNotFoundError. Fix it.
 3. Change transforms.py without bumping the version, and deploy. See whether the change appears.

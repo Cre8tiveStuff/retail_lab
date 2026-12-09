@@ -1,5 +1,5 @@
--- Section 4/8: analyze runs with system tables (run in the SQL Editor).
--- Lakeflow system tables can lag by up to a few hours, and some may be unavailable on Free Edition.
+-- Analyze job runs and pipeline data quality with system tables (run in the SQL Editor).
+-- Lakeflow system tables can lag by up to a few hours, and availability depends on workspace settings.
 
 -- Job run outcomes, last 7 days
 SELECT j.name, t.run_id, t.result_state, t.period_start_time, t.period_end_time,

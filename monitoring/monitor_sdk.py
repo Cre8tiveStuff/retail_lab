@@ -1,4 +1,4 @@
-"""Section 4: monitor and analyze jobs and pipelines with the Databricks Python SDK.
+"""Monitor and analyze jobs and pipelines with the Databricks Python SDK.
 
     pip install databricks-sdk
     python monitoring/monitor_sdk.py --job-name retail_etl_job --pipeline-name retail_pipeline

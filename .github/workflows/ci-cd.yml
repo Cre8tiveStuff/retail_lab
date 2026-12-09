@@ -1,10 +1,10 @@
-# Section 8: Git-based CI/CD
+# Git-based CI/CD for the retail_lab bundle
 #   PR to main      -> unit tests + bundle validate (no deploy)
 #   push to main    -> deploy + run staging (integration test) -> deploy prod -> sync prod Git folder
 #
 # Repo secrets (Settings > Secrets and variables > Actions):
 #   DATABRICKS_HOST   https://<your-workspace>.cloud.databricks.com
-#   DATABRICKS_TOKEN  personal access token (paid workspaces: use a service principal + OIDC instead)
+#   DATABRICKS_TOKEN  personal access token (for production, prefer a service principal + OIDC)
 name: retail-lab-ci-cd
 
 on:

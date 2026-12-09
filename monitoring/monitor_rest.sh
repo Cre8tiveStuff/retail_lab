@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Section 4: raw REST API calls (what the CLI and SDK wrap).
+# The same monitoring with raw REST API calls (what the CLI and SDK wrap).
 # export DATABRICKS_HOST=https://<your-workspace>.cloud.databricks.com
 # export DATABRICKS_TOKEN=<personal access token>  (Settings > Developer > Access tokens)
 # export JOB_ID=... PIPELINE_ID=... RUN_ID=...

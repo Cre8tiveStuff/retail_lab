@@ -1,7 +1,7 @@
 # Declarative Automation Bundle (formerly Databricks Asset Bundle). Root config.
 # Commands: databricks bundle validate | deploy | run | summary | destroy   (-t dev|staging|prod)
 #
-# Tuned for Databricks Free Edition: serverless only, default catalog `workspace`.
+# Serverless-only project. Default catalog: `workspace` (override with --var catalog=<name>).
 # The workspace host is not hard-coded here. It comes from your CLI profile
 # (`databricks auth login`), or from DATABRICKS_HOST / DATABRICKS_TOKEN in CI.
 bundle:
@@ -22,7 +22,7 @@ artifacts:
 
 variables:
   catalog:
-    description: Unity Catalog catalog (Free Edition default is `workspace`)
+    description: Unity Catalog catalog to write to
     default: workspace
   schema:
     description: Target schema, overridden per target
@@ -57,9 +57,9 @@ targets:
       root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
     variables:
       schema: retail_prod
-    # In a paid workspace, always run prod as a service principal:
+    # Recommended: run production as a service principal.
     # run_as:
     #   service_principal_name: <application-id>
-    # On Free Edition, prod runs as you. production mode then warns about it, which is expected.
+    # The default below runs as the deploying identity; production mode warns about this.
     run_as:
       user_name: ${workspace.current_user.userName}

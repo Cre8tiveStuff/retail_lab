@@ -22,7 +22,7 @@ def parse_args(argv=None):
     p.add_argument("--schema", required=True)
     p.add_argument("--source", default="/Volumes/{catalog}/{schema}/landing/orders/")
     p.add_argument("--fail", default="false",
-                   help="Set to 'true' to force a failure (practice job repairs)")
+                   help="Set to 'true' to force a failure (used to demonstrate job repair)")
     return p.parse_args(argv)
 
 
@@ -36,7 +36,7 @@ def main(argv=None):
     raw = spark.read.schema(RAW_ORDERS).option("header", True).csv(source)
 
     if args.fail.lower() == "true":
-        # Deliberate failure: practise `databricks jobs repair-run` with a parameter override.
+        # Deliberate failure for testing `databricks jobs repair-run` with a parameter override.
         raise RuntimeError("Forced failure (--fail true). Repair the run with fail=false.")
 
     silver = clean_orders(raw)

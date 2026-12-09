@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "retail_etl"
 version = "0.1.0"
-description = "Exam lab: modular PySpark package deployed with Declarative Automation Bundles"
+description = "Modular PySpark package deployed with Declarative Automation Bundles"
 requires-python = ">=3.10"
 # Runtime deps ONLY. Do not list pyspark or delta-spark here: the Databricks
 # runtime / serverless environment supplies them, and pinning them is the most

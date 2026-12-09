@@ -5,7 +5,7 @@ resources:
       name: retail_etl_job_${bundle.target}
 
       # Job-level parameters. Every task can read them, and you can override
-      # them with run-now or repair-run (exam: "parameter overrides").
+      # them with run-now or repair-run.
       parameters:
         - name: catalog
           default: ${var.catalog}
@@ -72,7 +72,7 @@ resources:
               - "{{job.parameters.catalog}}"
               - "{{job.parameters.schema}}"
 
-      # --- Classic-compute alternative (for comparison / exam) ----------------
+      # --- Classic-compute alternative (workspaces with classic clusters) -----
       # job_clusters:
       #   - job_cluster_key: main
       #     new_cluster:
