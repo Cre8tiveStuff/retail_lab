@@ -6,7 +6,7 @@
 # (`databricks auth login`), or from DATABRICKS_HOST / DATABRICKS_TOKEN in CI.
 bundle:
   name: retail_lab
-  databricks_cli_version: ">= 0.270.0"   # pin so CI and your laptop behave the same
+  databricks_cli_version: ">= 1.30.0"   # CI pins v1.30.0; older local CLIs are rejected
 
 # Modular config: one YAML per resource.
 include:
@@ -40,10 +40,12 @@ targets:
     variables:
       schema: retail_dev
 
-  # Shared pre-prod. GitHub Actions deploys here on merge to main.
+  # Pre-prod. GitHub Actions deploys here on merge to main.
+  # Deployed under the deploying identity's own folder (not /Workspace/Shared),
+  # so only that identity and admins can modify the deployed files.
   staging:
     workspace:
-      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
     variables:
       schema: retail_staging
 
@@ -54,7 +56,7 @@ targets:
     git:
       branch: main
     workspace:
-      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
     variables:
       schema: retail_prod
     # Recommended: run production as a service principal.

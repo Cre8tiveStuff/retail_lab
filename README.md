@@ -61,7 +61,7 @@ retail_lab/
 ## Prerequisites
 
 - Python 3.10+ and Java 17+ (for local PySpark tests)
-- [Databricks CLI](https://docs.databricks.com/dev-tools/cli/install.html) v0.270+
+- [Databricks CLI](https://docs.databricks.com/dev-tools/cli/install.html) v1.30.0+ (CI pins v1.30.0)
 - A Databricks workspace with Unity Catalog and serverless compute
 - `jq` (used by `monitoring/monitor_cli.sh`)
 
